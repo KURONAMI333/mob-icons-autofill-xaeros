@@ -8,33 +8,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CircuitBreakerTest {
     @Test
-    void opensAfterFiveConsecutiveFailures() {
+    void opensAfterFiveDifferentKeys() {
         CircuitBreaker breaker = new CircuitBreaker(5);
         for (int i = 0; i < 4; i++) {
-            breaker.recordFailure();
+            breaker.recordFailure("mob" + i);
         }
         assertFalse(breaker.isOpen());
-        breaker.recordFailure();
+        breaker.recordFailure("mob4");
         assertTrue(breaker.isOpen());
-        assertEquals(5, breaker.consecutiveFailures());
+        assertEquals(5, breaker.distinctFailures());
+    }
+
+    @Test
+    void oneKeyRepeatedNeverOpens() {
+        CircuitBreaker breaker = new CircuitBreaker(5);
+        for (int i = 0; i < 100; i++) {
+            breaker.recordFailure("minecraft:broken");
+        }
+        assertFalse(breaker.isOpen());
+        assertEquals(1, breaker.distinctFailures());
     }
 
     @Test
     void successBreaksTheStreak() {
         CircuitBreaker breaker = new CircuitBreaker(5);
         for (int i = 0; i < 4; i++) {
-            breaker.recordFailure();
+            breaker.recordFailure("mob" + i);
         }
         breaker.recordSuccess();
-        breaker.recordFailure();
+        for (int i = 0; i < 4; i++) {
+            breaker.recordFailure("mob" + i);
+        }
         assertFalse(breaker.isOpen());
     }
 
     @Test
     void staysOpenUntilReset() {
         CircuitBreaker breaker = new CircuitBreaker(2);
-        breaker.recordFailure();
-        breaker.recordFailure();
+        breaker.recordFailure("mob0");
+        breaker.recordFailure("mob1");
         assertTrue(breaker.isOpen());
         breaker.recordSuccess();
         assertTrue(breaker.isOpen());

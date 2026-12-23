@@ -32,6 +32,6 @@ config = "mob_icons_autofill_xaeros.mixins.json"
 [[dependencies.${mod_id}]]
     modId="xaerominimap"
     type="required"
-    versionRange="[0,)"
+    versionRange="[25.3,)"
     ordering="AFTER"
     side="CLIENT"

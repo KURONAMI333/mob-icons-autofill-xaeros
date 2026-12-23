@@ -106,3 +106,13 @@ neoForge.ideSyncTask generateModMetadata
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// LICENSE lives at the repo root; every shipped JAR carries it. The name is
+// captured eagerly because the configuration cache cannot resolve mod_id from
+// gradle.properties inside the rename closure at execution time.
+def licenseFile = file('LICENSE')
+def licenseJarName = "LICENSE_${mod_id}".toString()
+tasks.named('jar', Jar).configure {
+    inputs.file(licenseFile)
+    from(licenseFile) { rename { licenseJarName } }
+}

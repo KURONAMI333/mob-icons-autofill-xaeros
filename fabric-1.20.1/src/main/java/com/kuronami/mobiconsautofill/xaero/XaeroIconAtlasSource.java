@@ -44,6 +44,11 @@ public final class XaeroIconAtlasSource {
         }
     }
 
+    /** True when no slot can be handed out any more; checked before rendering. */
+    public boolean isFull() {
+        return unavailable || nextSlot >= MAX_SLOTS;
+    }
+
     public XaeroIcon issue(RgbaImage image) {
         if (unavailable || image == null) {
             return null;

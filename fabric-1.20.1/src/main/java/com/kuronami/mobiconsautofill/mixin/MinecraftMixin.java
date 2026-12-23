@@ -33,6 +33,14 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "reloadResourcePacks", at = @At("RETURN"))
     private void mobiconsautofill$afterResourceReload(CallbackInfoReturnable<CompletableFuture<Void>> callback) {
-        IconFillService.getInstance().clear();
+        // RETURN is the moment the future is handed out, not the moment the
+        // reload finishes. Icons made while it is still loading would survive
+        // as stale entries, so clear only once the future completes.
+        CompletableFuture<Void> reload = callback.getReturnValue();
+        if (reload == null) {
+            IconFillService.getInstance().clear();
+            return;
+        }
+        reload.thenRun(() -> Minecraft.getInstance().execute(IconFillService.getInstance()::clear));
     }
 }

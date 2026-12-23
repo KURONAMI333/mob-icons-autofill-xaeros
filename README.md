@@ -33,13 +33,14 @@ Debug commands: `/mobiconfill stats`, `/mobiconfill dump`, `/mobiconfill test30`
 
 ## Build
 
-Each cell is an independent Gradle project. From the repository root:
+Each cell is an independent Gradle project with its own wrapper. Build the
+root project for NeoForge 1.21.1, then the other cells from their directories:
 
 ```
-_tools/gw mod-203-mob-icons-autofill-xaeros build                    # NeoForge 1.21.1
-_tools/gw mod-203-mob-icons-autofill-xaeros/fabric-1.21.1 build      # Fabric 1.21.1
-_tools/gw mod-203-mob-icons-autofill-xaeros/forge-1.20.1 build       # Forge 1.20.1
-_tools/gw mod-203-mob-icons-autofill-xaeros/fabric-1.20.1 build      # Fabric 1.20.1
+./gradlew build                         # NeoForge 1.21.1 (repository root)
+cd fabric-1.21.1 && ./gradlew build      # Fabric 1.21.1
+cd forge-1.20.1 && ./gradlew build       # Forge 1.20.1
+cd fabric-1.20.1 && ./gradlew build      # Fabric 1.20.1
 ```
 
 The output jar is in each cell's `build/libs/`.

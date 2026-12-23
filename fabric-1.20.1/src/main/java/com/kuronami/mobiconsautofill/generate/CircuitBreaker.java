@@ -1,9 +1,19 @@
 package com.kuronami.mobiconsautofill.generate;
 
-/** Stops autofill for the session after too many consecutive generation failures. */
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * Stops autofill for the session when too many different keys fail in a row.
+ *
+ * The count is of distinct keys, not of failures: one broken mob that throws
+ * on every frame only counts once, so it cannot stop the others. A success
+ * clears the streak. A single key is isolated by {@link FailureTracker}, not
+ * here.
+ */
 public final class CircuitBreaker {
     private final int threshold;
-    private int consecutiveFailures;
+    private final Set<String> consecutiveFailureKeys = new LinkedHashSet<>();
     private boolean open;
 
     public CircuitBreaker(int threshold) {
@@ -12,16 +22,16 @@ public final class CircuitBreaker {
 
     public void recordSuccess() {
         if (!open) {
-            consecutiveFailures = 0;
+            consecutiveFailureKeys.clear();
         }
     }
 
-    public void recordFailure() {
+    public void recordFailure(String key) {
         if (open) {
             return;
         }
-        consecutiveFailures++;
-        if (consecutiveFailures >= threshold) {
+        consecutiveFailureKeys.add(key == null ? "unknown" : key);
+        if (consecutiveFailureKeys.size() >= threshold) {
             open = true;
         }
     }
@@ -30,12 +40,12 @@ public final class CircuitBreaker {
         return open;
     }
 
-    public int consecutiveFailures() {
-        return consecutiveFailures;
+    public int distinctFailures() {
+        return consecutiveFailureKeys.size();
     }
 
     public void reset() {
         open = false;
-        consecutiveFailures = 0;
+        consecutiveFailureKeys.clear();
     }
 }

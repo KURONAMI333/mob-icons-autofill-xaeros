@@ -4,7 +4,7 @@ import com.kuronami.mobiconsautofill.MobIconsAutofill;
 import com.kuronami.mobiconsautofill.config.IconFillConfig;
 import com.kuronami.mobiconsautofill.generate.Bounds;
 import com.kuronami.mobiconsautofill.generate.CaptureResult;
-import com.kuronami.mobiconsautofill.generate.CircuitBreaker;
+import com.kuronami.mobiconsautofill.generate.FillGuard;
 import com.kuronami.mobiconsautofill.generate.EntityPortraitRenderer;
 import com.kuronami.mobiconsautofill.generate.GenerationBudget;
 import com.kuronami.mobiconsautofill.generate.HeadRegionSelector;
@@ -50,7 +50,7 @@ public final class IconFillService {
     private int configuredPerFrame = -1;
     private long configuredNanosPerFrame = -1L;
     private int configuredPerSecond = -1;
-    private final CircuitBreaker breaker = new CircuitBreaker(5);
+    private final FillGuard guard = new FillGuard();
     private final PendingQueue<String, LivingEntity> pending = new PendingQueue<>(64);
     private final XaeroIconAtlasSource atlas = new XaeroIconAtlasSource();
     private final ResourceTextureSource textures = new ResourceTextureSource();
@@ -111,7 +111,7 @@ public final class IconFillService {
                 stats.interventions++;
                 return cached.icon();
             }
-            if (breaker.isOpen()) {
+            if (!guard.canAttempt(key, atlas.isFull())) {
                 return null;
             }
             if (!budget.tryAcquire()) {
@@ -123,9 +123,13 @@ public final class IconFillService {
             return generated;
         } catch (Throwable failure) {
             stats.exceptions++;
-            breaker.recordFailure();
+            guard.recordException(keyOf(entity), failure.getClass().getSimpleName());
             return null;
         }
+    }
+
+    private static String keyOf(Entity entity) {
+        return EntityType.getKey(entity.getType()).toString();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -137,14 +141,15 @@ public final class IconFillService {
     }
 
     private void drainPending() {
-        if (pending.isEmpty() || breaker.isOpen()) {
+        if (pending.isEmpty() || guard.isOpen()) {
             return;
         }
         if (!budget.tryAcquire()) {
             return;
         }
         Map.Entry<String, LivingEntity> entry = pending.poll();
-        if (entry == null || cache.contains(entry.getKey())) {
+        if (entry == null || cache.contains(entry.getKey())
+                || !guard.canAttempt(entry.getKey(), atlas.isFull())) {
             return;
         }
         generate(entry.getKey(), entry.getValue());
@@ -153,21 +158,26 @@ public final class IconFillService {
     private XaeroIcon generate(String key, LivingEntity entity) {
         long start = System.nanoTime();
         try {
+            if (atlas.isFull()) {
+                return null;
+            }
             Portrait portrait = renderPortrait(entity);
             if (portrait == null || portrait.image().opaqueRatio() < 0.005) {
                 stats.failures++;
+                guard.recordFailure(key, portrait == null ? "no geometry" : "nearly empty");
                 return null;
             }
             XaeroIcon icon = atlas.issue(portrait.image());
             if (icon == null) {
                 stats.failures++;
+                guard.recordFailure(key, atlas.isFull() ? "atlas full" : "atlas rejected");
                 return null;
             }
             cache.put(key, new RenderedIcon(icon, portrait.image().pixels().clone(),
                     portrait.vertexCount(), portrait.mode(), portrait.millis(),
                     portrait.image().opaqueRatio(), key));
             stats.generated++;
-            breaker.recordSuccess();
+            guard.recordSuccess(key);
             if (IconFillConfig.debugLog()) {
                 MobIconsAutofill.LOGGER.info("autofill {} mode={} verts={} {}{}",
                         key, portrait.mode(), portrait.vertexCount(),
@@ -177,8 +187,8 @@ public final class IconFillService {
             return icon;
         } catch (Throwable failure) {
             stats.exceptions++;
-            breaker.recordFailure();
-            if (breaker.isOpen()) {
+            guard.recordException(key, failure.getClass().getSimpleName());
+            if (guard.isOpen()) {
                 MobIconsAutofill.LOGGER.warn(
                         "Radar icon autofill stopped after repeated failures.", failure);
             }
@@ -230,14 +240,20 @@ public final class IconFillService {
     }
 
     public boolean breakerOpen() {
-        return breaker.isOpen();
+        return guard.isOpen();
     }
 
     public String statsLine() {
-        return stats.summary(cache.size(), pending.size(), breaker.isOpen());
+        String line = stats.summary(cache.size(), pending.size(), guard.isOpen());
+        List<String> failed = guard.recentFailures(5);
+        if (!failed.isEmpty()) {
+            line += " failed=" + failed;
+        }
+        return line;
     }
 
     public void onFrame() {
+        guard.tick();
         int perFrame = IconFillConfig.maxPerFrame();
         long nanosPerFrame = IconFillConfig.maxNanosPerFrame();
         int perSecond = IconFillConfig.maxPerSecond();
@@ -257,7 +273,7 @@ public final class IconFillService {
         textures.clear();
         atlas.clear();
         budget.newFrame();
-        breaker.reset();
+        guard.clear();
     }
 
     private record Portrait(RgbaImage image, int vertexCount, RegionMode mode, double millis) {

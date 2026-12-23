@@ -32,7 +32,13 @@ minecraft {
                 }
             }
         }
-        client { workingDirectory project.file('run') }
+        client {
+            workingDirectory project.file('run')
+            // Forge 1.20.1 does not read [[mixins]] from mods.toml. Dev runs
+            // need the config as an argument; the shipped JAR declares the same
+            // list in the MANIFEST (MixinConfigs).
+            arg '-mixin.config=mob_icons_autofill_xaeros.mixins.json'
+        }
     }
 }
 
@@ -91,6 +97,9 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.named('jar', Jar).configure {
     manifest {
         attributes([
+                // Forge 1.20.1 only discovers mixins through this MANIFEST key;
+                // without it the mod loads and does nothing.
+                'MixinConfigs'            : 'mob_icons_autofill_xaeros.mixins.json',
                 'Specification-Title'     : mod_id,
                 'Specification-Vendor'    : mod_authors,
                 'Specification-Version'   : '1',
@@ -117,4 +126,29 @@ tasks.named('jar', Jar).configure {
 // The loader name is spelled out in the released JAR name.
 tasks.named('jar').configure {
     archiveFileName = "${mod_id}-${mod_version}+forge-${minecraft_version}.jar"
+}
+
+// Regression check: Forge silently skips every mixin when the JAR has a mixin
+// config but the MANIFEST lacks MixinConfigs, so fail the build instead.
+tasks.named('jar', Jar).configure {
+    doLast {
+        def jarFile = archiveFile.get().asFile
+        def zip = new java.util.zip.ZipFile(jarFile)
+        try {
+            def hasMixins = java.util.Collections.list(zip.entries())
+                    .any { it.name.endsWith('mixins.json') }
+            if (!hasMixins) {
+                return
+            }
+            def entry = zip.getEntry('META-INF/MANIFEST.MF')
+            def manifestText = entry == null ? '' : zip.getInputStream(entry).getText('UTF-8')
+            manifestText = manifestText.replaceAll(/\r?\n /, '')
+            if (!manifestText.contains('MixinConfigs: mob_icons_autofill_xaeros.mixins.json')) {
+                throw new GradleException(
+                        "${jarFile.name}: mixin config present but MixinConfigs missing from META-INF/MANIFEST.MF")
+            }
+        } finally {
+            zip.close()
+        }
+    }
 }

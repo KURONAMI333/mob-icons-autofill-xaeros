@@ -12,9 +12,6 @@ description='''
 Fills in the missing mob radar icons in Xaero's Minimap by rendering each mob once and rasterizing a small portrait on the CPU.
 '''
 
-[[mixins]]
-config="mob_icons_autofill_xaeros.mixins.json"
-
 [[dependencies.${mod_id}]]
     modId="forge"
     mandatory=true
@@ -32,6 +29,6 @@ config="mob_icons_autofill_xaeros.mixins.json"
 [[dependencies.${mod_id}]]
     modId="xaerominimap"
     mandatory=true
-    versionRange="[0,)"
+    versionRange="[25.3,)"
     ordering="AFTER"
     side="CLIENT"

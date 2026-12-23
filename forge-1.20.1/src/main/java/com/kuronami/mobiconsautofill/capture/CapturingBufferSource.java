@@ -24,12 +24,14 @@ public final class CapturingBufferSource extends MultiBufferSource.BufferSource 
     private final TextureResolver textureResolver = new TextureResolver();
     private final VertexConsumer noop = new NoopVertexConsumer();
 
-    public CapturingBufferSource() {
-        this(new BufferBuilder(1536));
-    }
+    // 1.20.1 BufferBuilder allocates native memory in its constructor and has
+    // no way to release it. This buffer is never used (getBuffer is fully
+    // overridden), so one instance is shared for the whole process instead of
+    // leaking about 9 KB per capture.
+    private static final BufferBuilder SHARED_FALLBACK = new BufferBuilder(256);
 
-    private CapturingBufferSource(BufferBuilder sharedBuffer) {
-        super(sharedBuffer, new LinkedHashMap<>());
+    public CapturingBufferSource() {
+        super(SHARED_FALLBACK, new LinkedHashMap<>());
     }
 
     @Override
