@@ -1,0 +1,84 @@
+plugins {
+    id 'fabric-loom' version '1.10-SNAPSHOT'
+}
+
+version = "${mod_version}+fabric-${minecraft_version}"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/mob_icons_autofill_xaeros.accesswidener')
+}
+
+repositories {
+    // Xaero's Minimap comes from Modrinth's Maven, addressed by its version id,
+    // so every checkout resolves the exact same JAR without a local path.
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+
+    // Xaero's Minimap is the host this add-on hooks into. It stays external:
+    // compileOnly for the Mixin/shadow types, local runtime for runClient.
+    modCompileOnly "maven.modrinth:xaeros-minimap:${xaeros_minimap_version}"
+    modLocalRuntime "maven.modrinth:xaeros-minimap:${xaeros_minimap_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+processResources {
+    // Every expanded value is a task input, so a changed version re-renders
+    // fabric.mod.json instead of reusing a stale cached copy.
+    def expandProps = [
+            version          : project.version.toString(),
+            minecraft_version: minecraft_version,
+            loader_version   : loader_version,
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_description  : mod_description,
+            mod_authors      : mod_authors,
+            mod_license      : mod_license,
+    ]
+    inputs.properties expandProps
+    filesMatching('fabric.mod.json') {
+        expand expandProps
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 17
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+// LICENSE lives at the repo root; every cell is an independent build.
+def licenseFile = file('../LICENSE')
+tasks.named('jar', Jar).configure {
+    inputs.file(licenseFile)
+    from(licenseFile) { rename { "LICENSE_${mod_id}" } }
+}
+
+// The loader name is spelled out in the released JAR name.
+tasks.named('remapJar').configure {
+    archiveFileName = "${mod_id}-${mod_version}+fabric-${minecraft_version}.jar"
+}

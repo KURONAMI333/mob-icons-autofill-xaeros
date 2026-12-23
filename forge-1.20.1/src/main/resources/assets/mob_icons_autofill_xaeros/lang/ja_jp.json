@@ -1,0 +1,9 @@
+{
+  "mob_icons_autofill_xaeros.configuration.title": "Mob Icons Autofill for Xaero's Minimap",
+  "mob_icons_autofill_xaeros.configuration.enabled": "有効",
+  "mob_icons_autofill_xaeros.configuration.maxPerFrame": "1フレームの生成数",
+  "mob_icons_autofill_xaeros.configuration.maxMsPerFrame": "1フレームのミリ秒上限",
+  "mob_icons_autofill_xaeros.configuration.maxPerSecond": "1秒の生成数",
+  "mob_icons_autofill_xaeros.configuration.overrideExplicitDot": "明示 dot を上書き",
+  "mob_icons_autofill_xaeros.configuration.debugLog": "デバッグログ"
+}

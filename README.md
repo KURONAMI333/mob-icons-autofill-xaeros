@@ -18,14 +18,28 @@ its own code.
 - One icon per frame with a small time budget; the work is spread over frames.
 - Client-side only. It is safe to leave installed on a dedicated server.
 
-Requires Xaero's Minimap (NeoForge, Minecraft 1.21.1).
+Requires Xaero's Minimap on the same Minecraft version and loader.
 
 Debug commands: `/mobiconfill stats`, `/mobiconfill dump`, `/mobiconfill test30`.
 
+## Cells
+
+| Cell | Minecraft | Loader | Jar |
+|---|---|---|---|
+| `.` (root) | 1.21.1 | NeoForge | `mob_icons_autofill_xaeros-0.1.0+neoforge-1.21.1.jar` |
+| `fabric-1.21.1/` | 1.21.1 | Fabric | `mob_icons_autofill_xaeros-0.1.0+fabric-1.21.1.jar` |
+| `forge-1.20.1/` | 1.20.1 | Forge | `mob_icons_autofill_xaeros-0.1.0+forge-1.20.1.jar` |
+| `fabric-1.20.1/` | 1.20.1 | Fabric | `mob_icons_autofill_xaeros-0.1.0+fabric-1.20.1.jar` |
+
 ## Build
 
+Each cell is an independent Gradle project. From the repository root:
+
 ```
-./gradlew build
+_tools/gw mod-203-mob-icons-autofill-xaeros build                    # NeoForge 1.21.1
+_tools/gw mod-203-mob-icons-autofill-xaeros/fabric-1.21.1 build      # Fabric 1.21.1
+_tools/gw mod-203-mob-icons-autofill-xaeros/forge-1.20.1 build       # Forge 1.20.1
+_tools/gw mod-203-mob-icons-autofill-xaeros/fabric-1.20.1 build      # Fabric 1.20.1
 ```
 
-The output jar is in `build/libs/`.
+The output jar is in each cell's `build/libs/`.

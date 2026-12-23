@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "license": "${mod_license}",
+  "icon": "mob_icons_autofill_xaeros.png",
+  "environment": "client",
+  "mixins": [
+    "mob_icons_autofill_xaeros.mixins.json"
+  ],
+  "entrypoints": {
+    "client": [
+      "com.kuronami.mobiconsautofill.MobIconsAutofill"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "xaerominimap": "*"
+  },
+  "accessWidener": "mob_icons_autofill_xaeros.accesswidener"
+}

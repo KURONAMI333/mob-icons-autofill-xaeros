@@ -1,0 +1,1 @@
+Renders every mob once and rasterizes a tiny 64x64 portrait, so Xaero's Minimap radar shows real icons instead of coloured dots.
