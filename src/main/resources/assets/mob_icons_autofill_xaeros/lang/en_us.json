@@ -1,0 +1,9 @@
+{
+  "mob_icons_autofill_xaeros.configuration.title": "Mob Icons Autofill for Xaero's Minimap",
+  "mob_icons_autofill_xaeros.configuration.enabled": "Enabled",
+  "mob_icons_autofill_xaeros.configuration.maxPerFrame": "Icons per frame",
+  "mob_icons_autofill_xaeros.configuration.maxMsPerFrame": "Milliseconds per frame",
+  "mob_icons_autofill_xaeros.configuration.maxPerSecond": "Icons per second",
+  "mob_icons_autofill_xaeros.configuration.overrideExplicitDot": "Override explicit dot",
+  "mob_icons_autofill_xaeros.configuration.debugLog": "Debug log"
+}
