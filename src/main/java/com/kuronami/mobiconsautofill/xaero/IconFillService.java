@@ -89,10 +89,7 @@ public final class IconFillService {
             Object variant = null;
             if (original == null) {
                 try {
-                    EntityRenderer renderer =
-                            Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
-                    variant = variants.getEntityVariant(
-                            definitions.get(EntityType.getKey(entity.getType())), entity, renderer);
+                    variant = computeVariant(definitions, variants, entity);
                 } catch (Throwable ignored) {
                     stats.skippedTransient++;
                     return null;
@@ -100,6 +97,11 @@ public final class IconFillService {
                 if (!canPrerender && variant != null) {
                     stats.skippedTransient++;
                     return null;
+                }
+            } else if (original == RadarIconManager.DOT) {
+                try {
+                    variant = computeVariant(definitions, variants, entity);
+                } catch (Throwable ignored) {
                 }
             }
             drainPending();
@@ -126,6 +128,14 @@ public final class IconFillService {
         }
     }
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Object computeVariant(RadarIconDefinitionManager definitions,
+            RadarIconVariantHandler variants, Entity entity) {
+        EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+        return variants.getEntityVariant(
+                definitions.get(EntityType.getKey(entity.getType())), entity, renderer);
+    }
+
     private void drainPending() {
         if (pending.isEmpty() || breaker.isOpen()) {
             return;
@@ -144,7 +154,7 @@ public final class IconFillService {
         long start = System.nanoTime();
         try {
             Portrait portrait = renderPortrait(entity);
-            if (portrait == null) {
+            if (portrait == null || portrait.image().opaqueRatio() < 0.005) {
                 stats.failures++;
                 return null;
             }
