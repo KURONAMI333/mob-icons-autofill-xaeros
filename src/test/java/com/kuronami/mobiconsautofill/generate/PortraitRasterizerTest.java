@@ -50,10 +50,11 @@ class PortraitRasterizerTest {
         Bounds bounds = Bounds.of(quads);
         RgbaImage image = PortraitRasterizer.rasterize(quads, bounds, (texture, u, v) -> RED);
 
+        int margin = (PortraitRasterizer.SIZE - PortraitRasterizer.CONTENT) / 2;
         assertEquals(RED, image.get(32, 32));
-        assertEquals(PortraitRasterizer.OUTLINE_COLOR, image.get(4, 32));
-        assertEquals(0, image.get(3, 32) >>> 24, "outline is exactly one pixel thick");
-        assertTrue(image.opaqueRatio() > 0.5);
+        assertEquals(PortraitRasterizer.OUTLINE_COLOR, image.get(margin - 1, 32));
+        assertEquals(0, image.get(margin - 2, 32) >>> 24, "outline is exactly one pixel thick");
+        assertTrue(image.opaqueRatio() > 0.45);
     }
 
     @Test

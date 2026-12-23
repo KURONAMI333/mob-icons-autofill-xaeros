@@ -32,18 +32,28 @@ public final class TextureResolver {
 
     private static String compute(RenderType renderType) {
         try {
-            Object unwrapped = Reflect.unwrapFirst(renderType, RenderType.class, 2);
-            Object target = unwrapped != null ? unwrapped : renderType;
-            Object shard = Reflect.findDeclaredField(target, TextureStateShard.class, 3);
-            if (shard == null) {
-                return null;
+            String direct = findTexture(renderType);
+            if (direct != null) {
+                return direct;
             }
-            Object optional = Reflect.findDeclaredField(shard, Optional.class, 1);
-            if (optional instanceof Optional<?> value && value.isPresent()
-                    && value.get() instanceof ResourceLocation location) {
-                return isExcluded(location.getPath()) ? null : location.toString();
+            Object unwrapped = Reflect.unwrapFirst(renderType, RenderType.class, 2);
+            if (unwrapped != null && unwrapped != renderType) {
+                return findTexture(unwrapped);
             }
         } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static String findTexture(Object root) {
+        Object shard = Reflect.unwrapFirst(root, TextureStateShard.class, 3);
+        if (shard == null) {
+            return null;
+        }
+        Object optional = Reflect.unwrapFirst(shard, Optional.class, 1);
+        if (optional instanceof Optional<?> value && value.isPresent()
+                && value.get() instanceof ResourceLocation location) {
+            return isExcluded(location.getPath()) ? null : location.toString();
         }
         return null;
     }

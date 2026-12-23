@@ -57,8 +57,9 @@ public final class XaeroIconAtlasSource {
             int offsetX = (slot % SIDE) * ICON_SIZE;
             int offsetY = (slot / SIDE) * ICON_SIZE;
             for (int y = 0; y < ICON_SIZE; y++) {
+                int flippedY = ICON_SIZE - 1 - y;
                 for (int x = 0; x < ICON_SIZE; x++) {
-                    pixels.setPixelRGBA(offsetX + x, offsetY + y, toAbgr(image.get(x, y)));
+                    pixels.setPixelRGBA(offsetX + x, offsetY + flippedY, toAbgr(image.get(x, y)));
                 }
             }
             texture.upload();

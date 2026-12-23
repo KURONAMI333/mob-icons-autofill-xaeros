@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class PortraitRasterizer {
     public static final int SIZE = 64;
-    public static final int CONTENT = 54;
+    public static final int CONTENT = 44;
     public static final int OUTLINE_COLOR = 0xE6141414;
     private static final float EPSILON = 1.0E-7F;
     private static final float MIN_ALPHA = 0.1F;
